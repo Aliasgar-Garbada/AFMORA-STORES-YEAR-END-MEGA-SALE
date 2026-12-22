@@ -6,10 +6,10 @@ const fills = ['#a91431','#f6e5ce','#c22b45','#f6e5ce','#8b1230','#f6e5ce','#b51
 const step = 360 / prizes.length;
 const edge = a => [200 + 181 * Math.sin(a * Math.PI / 180), 200 - 181 * Math.cos(a * Math.PI / 180)];
 
-export function Wheel({result}) {
+export function Wheel({result, spinning}) {
   const index = result ? prizes.indexOf(result.prize) : -1;
   return <div className="wheel-frame" aria-label="Seven prize wheel">
-    <svg className="wheel-disc" viewBox="0 0 400 400" role="img" aria-label={prizes.join(', ')}
+    <svg className={`wheel-disc${spinning ? ' is-spinning' : ''}`} viewBox="0 0 400 400" role="img" aria-label={prizes.join(', ')}
       style={{transform:`rotate(${index < 0 ? 0 : 2160 - index * step}deg)`, transition: index < 0 ? 'none' : undefined}}>
       <circle cx="200" cy="200" r="199" fill="#ad7626"/>
       <circle cx="200" cy="200" r="196" fill="#fff1cb"/>

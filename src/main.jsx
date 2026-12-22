@@ -79,22 +79,23 @@ function Staff({onExit}) {
 
 function App() {
   const [staff,setStaff]=useState(false), [entry,setEntry]=useState(false);
-  const [result,setResult]=useState(null), [showResult,setShowResult]=useState(false);
+  const [result,setResult]=useState(null), [showResult,setShowResult]=useState(false), [spinning,setSpinning]=useState(false);
   const wheelRef=useRef(null), timer=useRef(null);
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   async function spin(name,mobile) {
     const data=await createSpin(name,mobile);
-    setEntry(false); setResult(data);
+    setEntry(false); setResult(data); setSpinning(true);
     wheelRef.current?.scrollIntoView({behavior:'smooth',block:'center'});
-    timer.current=setTimeout(()=>setShowResult(true),1300);
+    timer.current=setTimeout(()=>{setSpinning(false); timer.current=setTimeout(()=>setShowResult(true),450);},5400);
   }
   return <><header className="site-header"><div className="header-inner"><Logo/>
     <button className="staff-link" onClick={()=>setStaff(!staff)}>{staff?'Customer view':'Staff portal'}</button></div></header>
     {staff ? <Staff onExit={()=>setStaff(false)}/> : <main className="campaign">
       <div className="hero"><div className="sale-badge"><span/> YEAR END MEGA SALE <span/></div>
         <h1>Spin <em>&</em> Win</h1><p>Every spin wins something.</p></div>
-      <div className="wheel-stage" ref={wheelRef}><Wheel result={result}/></div>
-      <div className="wheel-action"><button className="action spin-button" disabled={!!result} onClick={()=>setEntry(true)}>Spin now <span aria-hidden="true">→</span></button>
+      <div className={`wheel-stage${spinning?' is-spinning':''}`} ref={wheelRef}><Wheel result={result} spinning={spinning}/></div>
+      <div className="wheel-action">{spinning && <div className="spin-status" role="status"><span className="status-dot"/> Finding your lucky prize…</div>}
+        <button className="action spin-button" disabled={!!result} onClick={()=>setEntry(true)}>{spinning?'Your prize is coming…':'Spin now'} <span aria-hidden="true">→</span></button>
         <p>One spin per mobile number · 7 exciting prizes</p></div>
     </main>}
     <footer className="site-footer"><strong>AFMORA STORES</strong><span>Ground Floor, Alif Residency, Opposite Navyug Tiles, Godiroad, Dahod, Gujarat – 389151</span><a href="tel:9081289553">9081289553</a></footer>
