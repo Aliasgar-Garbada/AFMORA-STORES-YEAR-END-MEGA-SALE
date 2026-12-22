@@ -1,9 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {QRCodeSVG} from 'qrcode.react';
 import logo from './assets/afmora-logo.png';
 import {Wheel} from './Wheel.jsx';
-import {adminLogin, createSpin, getSnapshot, redeemCoupon} from './store.js';
+import {adminLogin, createSpin, getSnapshot} from './store.js';
 import './styles.css';
 
 function Logo() {
@@ -36,7 +35,7 @@ function EntryForm({onSubmit, onClose}) {
   }
   return <Dialog title="Enter your details" onClose={onClose}>
     <div className="eyebrow">YOUR ENTRY</div><h2>Ready to spin?</h2>
-    <p>Enter your details to receive your unique coupon. One spin per mobile number.</p>
+    <p>Enter the customer details to record this spin. One spin per mobile number.</p>
     <form onSubmit={submit} className="entry-form">
       <label>Customer name<input autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" required/></label>
       <label>Mobile number<div className="phone-field"><span>+91</span><input autoComplete="tel-national" inputMode="numeric" value={mobile} onChange={e=>setMobile(e.target.value.replace(/\D/g,'').slice(0,10))} placeholder="10-digit number" required/></div></label>
@@ -47,13 +46,11 @@ function EntryForm({onSubmit, onClose}) {
 }
 
 function Result({result,onClose}) {
-  return <Dialog title="Your winning coupon" onClose={onClose}>
+  return <Dialog title="Your winning prize" onClose={onClose}>
     <div className="eyebrow">SPIN #{result.spinNumber} · CONGRATULATIONS</div>
     <h2>You won <span className="accent">{result.prize}!</span></h2>
-    <p>Show this coupon at AFMORA STORES to redeem your prize.</p>
-    <div className="coupon"><div><small>COUPON CODE</small><strong>{result.code}</strong><small>Valid until {result.validUntil}</small></div>
-      <QRCodeSVG value={`AFMORA|${result.code}|${result.mobile}`} size={76}/></div>
-    <p className="terms">{result.prize==='20% OFF ON NEXT PURCHASE'?'For your next purchase only.':'For your current eligible purchase.'}</p>
+    <p>Your winning prize has been recorded for this customer.</p>
+    <div className="winner-note"><strong>{result.name}</strong><span>+91 {result.mobile}</span></div>
     <button className="action" onClick={onClose}>Done</button>
   </Dialog>;
 }
@@ -74,9 +71,8 @@ function Staff({onExit}) {
   return <main className="staff-page"><section className="staff-card wide"><div className="eyebrow">STAFF PORTAL</div><h2>Campaign dashboard</h2>
     <p>{snapshot.records.length} customers · {snapshot.records.filter(r=>r.status==='Redeemed').length} redeemed</p>
     {error && <p className="error" role="alert">{error}</p>}
-    <div className="table-scroll"><table><thead><tr><th>Customer</th><th>Spin</th><th>Prize</th><th>Coupon</th><th>Status</th><th></th></tr></thead>
-      <tbody>{snapshot.records.map(r=><tr key={r.code}><td>{r.name}<small>{r.mobile}</small></td><td>#{r.spinNumber}</td><td>{r.prize}</td><td>{r.code}</td><td>{r.status}</td>
-      <td>{r.status==='Pending' && <button onClick={async()=>{try{await redeemCoupon(r.code);await refresh();}catch(e){setError(e.message);}}}>Redeem</button>}</td></tr>)}</tbody></table></div>
+    <div className="table-scroll"><table><thead><tr><th>Customer</th><th>Spin</th><th>Prize</th><th>Date & time</th></tr></thead>
+      <tbody>{snapshot.records.map(r=><tr key={`${r.mobile}-${r.spinNumber}`}><td>{r.name}<small>{r.mobile}</small></td><td>#{r.spinNumber}</td><td>{r.prize}</td><td>{new Date(r.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div>
     <button onClick={onExit}>Return to customer view</button>
   </section></main>;
 }
