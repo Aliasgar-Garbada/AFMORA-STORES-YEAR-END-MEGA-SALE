@@ -6,7 +6,7 @@ create table if not exists public.spins(id uuid primary key default gen_random_u
 create table if not exists public.coupons(id uuid primary key default gen_random_uuid(),spin_id uuid not null unique references public.spins(id),customer_id uuid not null references public.customers(id),code text not null unique,valid_until date not null,status text not null default 'Pending' check(status in ('Pending','Redeemed','Expired')),redeemed_at timestamptz);
 
 create or replace function public.create_spin(p_name text,p_mobile text,p_sale_amount numeric) returns jsonb language plpgsql security definer set search_path=public as $$
-declare c customers%rowtype; n bigint; p text; s spins%rowtype;
+declare c customers%rowtype; n bigint; p text; s spins%rowtype; roll numeric;
 begin
  if p_name is null or length(trim(p_name))<2 then raise exception 'Please enter your name.'; end if;
  if p_mobile !~ '^[0-9]{10}$' then raise exception 'Enter a valid 10-digit mobile number.'; end if;
@@ -14,9 +14,16 @@ begin
  select * into c from customers where mobile=p_mobile; if found then raise exception 'This mobile number has already participated.'; end if;
  insert into customers(name,mobile) values(trim(p_name),p_mobile) returning * into c;
  update campaign_counter set current_value=current_value+1 where id=true returning current_value into n;
- if p_sale_amount<500 then p='10% OFF';
- elsif p_sale_amount<=1000 then p=(array['20% OFF','25% OFF','30% OFF'])[1+floor(random()*3)::int];
- else p=(array['50% OFF','FREE GIFT'])[1+floor(random()*2)::int]; end if;
+ roll=random()*100;
+ if roll<8 then p='20% OFF ON NEXT PURCHASE';
+ elsif p_sale_amount<500 then p=(array['5% OFF','10% OFF'])[1+floor(random()*2)::int];
+ elsif p_sale_amount<1000 then
+  if roll<48 then p='5% OFF'; elsif roll<80 then p='10% OFF'; elsif roll<88 then p='20% OFF'; elsif roll<94 then p='25% OFF'; else p='30% OFF'; end if;
+ elsif p_sale_amount<1500 then
+  if roll<12 then p='5% OFF'; elsif roll<27 then p='10% OFF'; elsif roll<42 then p='20% OFF'; elsif roll<60 then p='25% OFF'; else p='30% OFF'; end if;
+ else
+  if roll<50 then p='50% OFF'; elsif roll<85 then p='FREE GIFT'; elsif roll<94 then p='30% OFF'; else p='25% OFF'; end if;
+ end if;
  insert into spins(customer_id,spin_number,prize,sale_amount) values(c.id,n,p,p_sale_amount) returning * into s;
  return jsonb_build_object('name',c.name,'mobile',c.mobile,'saleAmount',s.sale_amount,'spinNumber',n,'prize',p,'createdAt',s.created_at);
 exception when unique_violation then raise exception 'This mobile number has already participated.'; end; $$;

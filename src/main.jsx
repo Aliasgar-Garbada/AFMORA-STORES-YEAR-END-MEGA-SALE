@@ -50,7 +50,7 @@ function EntryForm({onSubmit, onClose}) {
 
 function Result({result,onClose}) {
   const originalTotal=Number(result.saleAmount)||0;
-  const discountPercent=Number(result.prize.match(/\d+/)?.[0]||0);
+  const discountPercent=result.prize.includes('NEXT') ? 0 : Number(result.prize.match(/\d+/)?.[0]||0);
   const discountValue=originalTotal*(discountPercent/100);
   const amountToPay=originalTotal-discountValue;
   const money=value=>`₹${value.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;

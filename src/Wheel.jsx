@@ -1,17 +1,17 @@
 import React from 'react';
 
-export const prizes = ['10% OFF','20% OFF','25% OFF','30% OFF','50% OFF','FREE GIFT','20% OFF ON NEXT PURCHASE'];
-const labels = [['10%','OFF'],['20%','OFF'],['25%','OFF'],['30%','OFF'],['50%','OFF'],['FREE','GIFT'],['20% OFF','NEXT','PURCHASE']];
-const fills = ['#a91431','#f6e5ce','#c22b45','#f6e5ce','#8b1230','#f6e5ce','#b51c39'];
+export const prizes = ['5% OFF','10% OFF','20% OFF','25% OFF','30% OFF','50% OFF','FREE GIFT','20% OFF ON NEXT PURCHASE'];
+const labels = [['5%','OFF'],['10%','OFF'],['20%','OFF'],['25%','OFF'],['30%','OFF'],['50%','OFF'],['FREE','GIFT'],['20% OFF','NEXT','PURCHASE']];
+const fills = ['#a91431','#f6e5ce','#c22b45','#f6e5ce','#8b1230','#f6e5ce','#b51c39','#f6e5ce'];
 const step = 360 / prizes.length;
 const edge = a => [200 + 181 * Math.sin(a * Math.PI / 180), 200 - 181 * Math.cos(a * Math.PI / 180)];
 
 export function Wheel({result, spinning}) {
   const index = result ? prizes.indexOf(result.prize) : -1;
-  const labelCorrection = index < 0 ? 4 * step : 0;
-  return <div className="wheel-frame" aria-label="Seven prize wheel">
+  const labelCorrection = index < 0 ? 5 * step : 0;
+  return <div className="wheel-frame" aria-label="Eight prize wheel">
     <svg className={`wheel-disc${spinning ? ' is-spinning' : ''}`} viewBox="0 0 400 400" role="img" aria-label={prizes.join(', ')}
-      style={{transform:`rotate(${index < 0 ? -4 * step : 2160 - index * step}deg)`, transition: index < 0 ? 'none' : undefined}}>
+      style={{transform:`rotate(${index < 0 ? -5 * step : 2160 - index * step}deg)`, transition: index < 0 ? 'none' : undefined}}>
       <circle cx="200" cy="200" r="199" fill="#ad7626"/>
       <circle cx="200" cy="200" r="196" fill="#fff1cb"/>
       <circle cx="200" cy="200" r="190" fill="#c99743"/>
@@ -20,7 +20,7 @@ export function Wheel({result, spinning}) {
         return <g key={prize}>
           <path d={`M200 200 L${x1} ${y1} A181 181 0 0 1 ${x2} ${y2} Z`} fill={fills[i]} stroke="#d8ae66" strokeWidth="1.2"/>
           <g transform={`rotate(${i*step} 200 200)`}>
-            <g transform={`rotate(${(i>=2 && i<=5 ? 180 : 0) + labelCorrection} 200 74)`} fill={i%2 ? '#592335' : '#fff8eb'} textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700">
+            <g transform={`rotate(${(i>=3 && i<=6 ? 180 : 0) + labelCorrection} 200 74)`} fill={i%2 ? '#592335' : '#fff8eb'} textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700">
               {labels[i].map((line,j) => <text key={line} x="200" y={74+(j-(labels[i].length-1)/2)*14+4} fontSize={labels[i].length===3 ? 12 : j===0 ? 20 : 11}>{line}</text>)}
             </g>
           </g>
