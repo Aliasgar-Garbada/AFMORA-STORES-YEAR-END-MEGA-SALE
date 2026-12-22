@@ -14,7 +14,7 @@ begin
  update campaign_counter set current_value=current_value+1 where id=true returning current_value into n;
  if mod(n,20)=0 then p='50% OFF'; elsif mod(n,15)=0 then p='FREE GIFT'; else roll=random()*100; if roll<65 then p='10% OFF'; elsif roll<80 then p='20% OFF'; elsif roll<88 then p='25% OFF'; elsif roll<93 then p='30% OFF'; else p='20% OFF ON NEXT PURCHASE'; end if; end if;
  insert into spins(customer_id,spin_number,prize) values(c.id,n,p) returning * into s;
- code='AFMORA'||upper(substr(encode(gen_random_bytes(3),'hex'),1,6))||lpad(n::text,3,'0'); valid=current_date+30;
+ code='AFMORA'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,6))||lpad(n::text,3,'0'); valid=current_date+30;
  insert into coupons(spin_id,customer_id,code,valid_until) values(s.id,c.id,code,valid);
  return jsonb_build_object('name',c.name,'mobile',c.mobile,'spinNumber',n,'prize',p,'code',code,'createdAt',s.created_at,'validUntil',to_char(valid,'DD Mon YYYY'),'status','Pending');
 exception when unique_violation then raise exception 'This mobile number has already participated.'; end; $$;
