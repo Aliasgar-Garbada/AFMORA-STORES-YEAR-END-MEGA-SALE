@@ -1,6 +1,8 @@
 -- Run this in Supabase SQL Editor.
 -- This removes coupon and QR generation. Only customer, mobile, spin and prize are stored.
-create or replace function public.create_spin(p_name text, p_mobile text)
+alter table public.spins add column if not exists sale_amount numeric(10,2) not null default 0;
+drop function if exists public.create_spin(text, text);
+create or replace function public.create_spin(p_name text, p_mobile text, p_sale_amount numeric)
 returns jsonb
 language plpgsql
 security definer
@@ -11,7 +13,6 @@ declare
   n bigint;
   p text;
   s spins%rowtype;
-  roll numeric;
 begin
   if p_name is null or length(trim(p_name)) < 2 then
     raise exception 'Please enter the customer name.';
@@ -19,31 +20,27 @@ begin
   if p_mobile !~ '^[0-9]{10}$' then
     raise exception 'Enter a valid 10-digit mobile number.';
   end if;
+  if p_sale_amount is null or p_sale_amount <= 0 then
+    raise exception 'Enter a valid sale amount.';
+  end if;
   select * into c from customers where mobile = p_mobile;
   if found then
     raise exception 'This mobile number has already participated.';
   end if;
   insert into customers(name, mobile) values(trim(p_name), p_mobile) returning * into c;
   update campaign_counter set current_value = current_value + 1 where id = true returning current_value into n;
-  if mod(n, 20) = 0 then p = '50% OFF';
-  elsif mod(n, 15) = 0 then p = 'FREE GIFT';
-  else
-    roll = random() * 100;
-    if roll < 65 then p = '10% OFF';
-    elsif roll < 80 then p = '20% OFF';
-    elsif roll < 88 then p = '25% OFF';
-    elsif roll < 93 then p = '30% OFF';
-    else p = '20% OFF ON NEXT PURCHASE';
-    end if;
+  if p_sale_amount < 500 then p = '10% OFF';
+  elsif p_sale_amount <= 1000 then p = (array['20% OFF','25% OFF','30% OFF'])[1 + floor(random()*3)::int];
+  else p = (array['50% OFF','FREE GIFT'])[1 + floor(random()*2)::int];
   end if;
-  insert into spins(customer_id, spin_number, prize) values(c.id, n, p) returning * into s;
-  return jsonb_build_object('name', c.name, 'mobile', c.mobile, 'spinNumber', n, 'prize', p, 'createdAt', s.created_at);
+  insert into spins(customer_id, spin_number, prize, sale_amount) values(c.id, n, p, p_sale_amount) returning * into s;
+  return jsonb_build_object('name', c.name, 'mobile', c.mobile, 'saleAmount', s.sale_amount, 'spinNumber', n, 'prize', p, 'createdAt', s.created_at);
 exception when unique_violation then
   raise exception 'This mobile number has already participated.';
 end;
 $$;
 
-grant execute on function public.create_spin(text, text) to anon, authenticated;
+grant execute on function public.create_spin(text, text, numeric) to anon, authenticated;
 
 -- Staff dashboard access. The browser sends the staff password to this RPC.
 create or replace function public.get_admin_customers(p_password text)
@@ -63,6 +60,7 @@ begin
       select jsonb_agg(jsonb_build_object(
         'name', c.name,
         'mobile', c.mobile,
+        'saleAmount', s.sale_amount,
         'spinNumber', s.spin_number,
         'prize', s.prize,
         'createdAt', s.created_at

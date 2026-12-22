@@ -23,15 +23,16 @@ function Dialog({children, onClose, title}) {
 }
 
 function EntryForm({onSubmit, onClose}) {
-  const [name,setName] = useState(''), [mobile,setMobile] = useState('');
+  const [name,setName] = useState(''), [mobile,setMobile] = useState(''), [amount,setAmount] = useState('');
   const [error,setError] = useState(''), [busy,setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
     if (name.trim().length < 2) return setError('Please enter your name.');
     if (!/^\d{10}$/.test(mobile)) return setError('Enter a valid 10-digit mobile number.');
+    if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) return setError('Enter a valid amount in rupees.');
     setError(''); setBusy(true);
-    try { await onSubmit(name.trim(),mobile); }
+    try { await onSubmit(name.trim(),mobile,Number(amount)); }
     catch (err) { setError(err.message); setBusy(false); }
   }
   return <Dialog title="Enter your details" onClose={onClose}>
@@ -40,6 +41,7 @@ function EntryForm({onSubmit, onClose}) {
     <form onSubmit={submit} className="entry-form">
       <label>Customer name<input autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" required/></label>
       <label>Mobile number<div className="phone-field"><span>+91</span><input autoComplete="tel-national" inputMode="numeric" value={mobile} onChange={e=>setMobile(e.target.value.replace(/\D/g,'').slice(0,10))} placeholder="10-digit number" required/></div></label>
+      <label>Amount paid (₹)<div className="phone-field"><span>₹</span><input inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value.replace(/[^0-9.]/g,'').replace(/(\..*?)\..*/,'$1'))} placeholder="Enter purchase amount" required/></div></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="action" disabled={busy}>{busy?'Preparing your spin…':'Spin the wheel'} <span aria-hidden="true">→</span></button>
     </form>
@@ -51,7 +53,7 @@ function Result({result,onClose}) {
     <div className="eyebrow">SPIN #{result.spinNumber} · CONGRATULATIONS</div>
     <h2>You won <span className="accent">{result.prize}!</span></h2>
     <p>Your winning prize has been recorded for this customer.</p>
-    <div className="winner-note"><strong>{result.name}</strong><span>+91 {result.mobile}</span></div>
+    <div className="winner-note"><strong>{result.name}</strong><span>+91 {result.mobile}<br/>₹{Number(result.saleAmount).toLocaleString('en-IN')}</span></div>
     <button className="action" onClick={onClose}>Done</button>
   </Dialog>;
 }
@@ -89,8 +91,8 @@ function Staff({onExit}) {
     <p>{snapshot.records.length} customer records · Counter #{snapshot.counter}</p>
     {error && <p className="error" role="alert">{error}</p>}
     <div className="staff-tools"><button onClick={exportCsv}>Export CSV</button><button onClick={exportPdf}>Export PDF</button><button className="danger" onClick={deleteData}>Delete customer data</button></div>
-    <div className="table-scroll"><table><thead><tr><th>Customer</th><th>Spin</th><th>Prize</th><th>Date & time</th></tr></thead>
-      <tbody>{snapshot.records.map(r=><tr key={`${r.mobile}-${r.spinNumber}`}><td>{r.name}<small>{r.mobile}</small></td><td>#{r.spinNumber}</td><td>{r.prize}</td><td>{new Date(r.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div>
+    <div className="table-scroll"><table><thead><tr><th>Customer</th><th>Amount</th><th>Spin</th><th>Prize</th><th>Date & time</th></tr></thead>
+      <tbody>{snapshot.records.map(r=><tr key={`${r.mobile}-${r.spinNumber}`}><td>{r.name}<small>{r.mobile}</small></td><td>₹{Number(r.saleAmount).toLocaleString('en-IN')}</td><td>#{r.spinNumber}</td><td>{r.prize}</td><td>{new Date(r.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div>
     <button onClick={onExit}>Return to customer view</button>
   </section></main>;
 }
@@ -100,8 +102,8 @@ function App() {
   const [result,setResult]=useState(null), [showResult,setShowResult]=useState(false), [spinning,setSpinning]=useState(false);
   const wheelRef=useRef(null), timer=useRef(null);
   useEffect(()=>()=>clearTimeout(timer.current),[]);
-  async function spin(name,mobile) {
-    const data=await createSpin(name,mobile);
+  async function spin(name,mobile,amount) {
+    const data=await createSpin(name,mobile,amount);
     setEntry(false); setResult(data); setSpinning(true);
     wheelRef.current?.scrollIntoView({behavior:'smooth',block:'center'});
     timer.current=setTimeout(()=>{setSpinning(false); timer.current=setTimeout(()=>setShowResult(true),450);},5400);
