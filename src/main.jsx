@@ -2,7 +2,8 @@ import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import logo from './assets/afmora-logo.png';
 import {Wheel} from './Wheel.jsx';
-import {adminLogin, createSpin, getSnapshot} from './store.js';
+import {adminLogin, createSpin, deleteAllCustomerData, getSnapshot} from './store.js';
+import {jsPDF} from 'jspdf';
 import './styles.css';
 
 function Logo() {
@@ -59,6 +60,22 @@ function Staff({onExit}) {
   const [logged,setLogged]=useState(false), [user,setUser]=useState(''), [pass,setPass]=useState(''), [adminPassword,setAdminPassword]=useState('');
   const [snapshot,setSnapshot]=useState({counter:0,records:[]}), [error,setError]=useState('');
   async function refresh() { try {setSnapshot(await getSnapshot(adminPassword));} catch(e) {setError(e.message);} }
+  function exportCsv() {
+    const rows=[['Customer name','Mobile number','Spin number','Prize','Date and time'],...snapshot.records.map(r=>[r.name,r.mobile,r.spinNumber,r.prize,new Date(r.createdAt).toLocaleString()])];
+    const csv=rows.map(row=>row.map(value=>`"${String(value).replaceAll('"','""')}"`).join(',')).join('\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}), url=URL.createObjectURL(blob), link=document.createElement('a');
+    link.href=url;link.download='afmora-customer-spins.csv';link.click();URL.revokeObjectURL(url);
+  }
+  function exportPdf() {
+    const pdf=new jsPDF({orientation:'landscape'});pdf.setFontSize(18);pdf.setTextColor(148,21,47);pdf.text('AFMORA STORES - Customer Spins',14,18);pdf.setFontSize(9);pdf.setTextColor(60,45,50);
+    const headers=['Name','Mobile','Spin','Prize','Date and time'];const widths=[48,35,18,60,105];let x=14,y=30;headers.forEach((h,i)=>{pdf.setFont('helvetica','bold');pdf.text(h,x,y);x+=widths[i]});
+    snapshot.records.forEach((r,index)=>{x=14;y=38+index*7;if(y>190){pdf.addPage('landscape');y=18}const cells=[r.name,r.mobile,`#${r.spinNumber}`,r.prize,new Date(r.createdAt).toLocaleString()];cells.forEach((cell,i)=>{pdf.setFont('helvetica','normal');pdf.text(String(cell).slice(0,42),x,y);x+=widths[i]});});
+    pdf.save('afmora-customer-spins.pdf');
+  }
+  async function deleteData() {
+    if(!window.confirm('Delete all customer names, mobile numbers and spin records? This cannot be undone.')) return;
+    try {await deleteAllCustomerData(adminPassword);setSnapshot({counter:0,records:[]});setError('All testing data was deleted.');} catch(e) {setError(e.message);}
+  }
   useEffect(()=>{if(logged) refresh();},[logged]);
   if (!logged) return <main className="staff-page"><section className="staff-card">
     <div className="eyebrow">STAFF PORTAL</div><h2>Staff dashboard</h2>
@@ -69,8 +86,9 @@ function Staff({onExit}) {
     </form>
   </section></main>;
   return <main className="staff-page"><section className="staff-card wide"><div className="eyebrow">STAFF PORTAL</div><h2>Campaign dashboard</h2>
-    <p>{snapshot.records.length} customers · {snapshot.records.filter(r=>r.status==='Redeemed').length} redeemed</p>
+    <p>{snapshot.records.length} customer records · Counter #{snapshot.counter}</p>
     {error && <p className="error" role="alert">{error}</p>}
+    <div className="staff-tools"><button onClick={exportCsv}>Export CSV</button><button onClick={exportPdf}>Export PDF</button><button className="danger" onClick={deleteData}>Delete customer data</button></div>
     <div className="table-scroll"><table><thead><tr><th>Customer</th><th>Spin</th><th>Prize</th><th>Date & time</th></tr></thead>
       <tbody>{snapshot.records.map(r=><tr key={`${r.mobile}-${r.spinNumber}`}><td>{r.name}<small>{r.mobile}</small></td><td>#{r.spinNumber}</td><td>{r.prize}</td><td>{new Date(r.createdAt).toLocaleString()}</td></tr>)}</tbody></table></div>
     <button onClick={onExit}>Return to customer view</button>
