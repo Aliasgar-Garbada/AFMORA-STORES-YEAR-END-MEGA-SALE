@@ -10,7 +10,7 @@ export function Wheel({result, spinning}) {
   const index = result ? prizes.indexOf(result.prize) : -1;
   return <div className="wheel-frame" aria-label="Seven prize wheel">
     <svg className={`wheel-disc${spinning ? ' is-spinning' : ''}`} viewBox="0 0 400 400" role="img" aria-label={prizes.join(', ')}
-      style={{transform:`rotate(${index < 0 ? 0 : 2160 - index * step}deg)`, transition: index < 0 ? 'none' : undefined}}>
+      style={{transform:`rotate(${index < 0 ? -4 * step : 2160 - index * step}deg)`, transition: index < 0 ? 'none' : undefined}}>
       <circle cx="200" cy="200" r="199" fill="#ad7626"/>
       <circle cx="200" cy="200" r="196" fill="#fff1cb"/>
       <circle cx="200" cy="200" r="190" fill="#c99743"/>
