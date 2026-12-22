@@ -44,3 +44,34 @@ end;
 $$;
 
 grant execute on function public.create_spin(text, text) to anon, authenticated;
+
+-- Staff dashboard access. The browser sends the staff password to this RPC.
+create or replace function public.get_admin_customers(p_password text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_password <> 'admin2026' then
+    raise exception 'Invalid staff password.';
+  end if;
+
+  return jsonb_build_object(
+    'counter', (select current_value from campaign_counter where id = true),
+    'records', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'name', c.name,
+        'mobile', c.mobile,
+        'spinNumber', s.spin_number,
+        'prize', s.prize,
+        'createdAt', s.created_at
+      ) order by s.spin_number desc)
+      from spins s
+      join customers c on c.id = s.customer_id
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+
+grant execute on function public.get_admin_customers(text) to anon, authenticated;

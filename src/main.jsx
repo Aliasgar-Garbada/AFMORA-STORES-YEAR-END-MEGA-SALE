@@ -56,17 +56,17 @@ function Result({result,onClose}) {
 }
 
 function Staff({onExit}) {
-  const [logged,setLogged]=useState(false), [user,setUser]=useState(''), [pass,setPass]=useState('');
+  const [logged,setLogged]=useState(false), [user,setUser]=useState(''), [pass,setPass]=useState(''), [adminPassword,setAdminPassword]=useState('');
   const [snapshot,setSnapshot]=useState({counter:0,records:[]}), [error,setError]=useState('');
-  async function refresh() { try {setSnapshot(await getSnapshot());} catch(e) {setError(e.message);} }
+  async function refresh() { try {setSnapshot(await getSnapshot(adminPassword));} catch(e) {setError(e.message);} }
   useEffect(()=>{if(logged) refresh();},[logged]);
   if (!logged) return <main className="staff-page"><section className="staff-card">
     <div className="eyebrow">STAFF PORTAL</div><h2>Staff dashboard</h2>
-    <form className="entry-form" onSubmit={e=>{e.preventDefault();if(adminLogin(user,pass))setLogged(true);else setError('Invalid credentials.');}}>
+    <form className="entry-form" onSubmit={e=>{e.preventDefault();if(adminLogin(user,pass)){setAdminPassword(pass);setLogged(true);}else setError('Invalid credentials.');}}>
       <label>Username<input value={user} onChange={e=>setUser(e.target.value)} required/></label>
       <label>Password<input type="password" value={pass} onChange={e=>setPass(e.target.value)} required/></label>
       {error && <p className="error" role="alert">{error}</p>}<button className="action">Sign in</button>
-    </form><small>Demo login: admin / AFMORA2025</small>
+    </form>
   </section></main>;
   return <main className="staff-page"><section className="staff-card wide"><div className="eyebrow">STAFF PORTAL</div><h2>Campaign dashboard</h2>
     <p>{snapshot.records.length} customers · {snapshot.records.filter(r=>r.status==='Redeemed').length} redeemed</p>
