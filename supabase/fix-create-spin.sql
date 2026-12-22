@@ -88,9 +88,9 @@ begin
     raise exception 'Invalid staff password.';
   end if;
   select count(*) into deleted_count from customers;
-  delete from coupons;
-  delete from spins;
-  delete from customers;
+  delete from coupons where true;
+  delete from spins where true;
+  delete from customers where true;
   update campaign_counter set current_value = 0 where id = true;
   return jsonb_build_object('deletedCustomers', deleted_count);
 end;
