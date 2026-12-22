@@ -74,7 +74,7 @@ function Staff({onExit}) {
   }
   async function deleteData() {
     if(!window.confirm('Delete all customer names, mobile numbers and spin records? This cannot be undone.')) return;
-    try {await deleteAllCustomerData(adminPassword);setSnapshot({counter:0,records:[]});setError('All testing data was deleted.');} catch(e) {setError(e.message);}
+    try {const result=await deleteAllCustomerData(adminPassword);await refresh();setError(`Database reset successful. ${result?.deletedCustomers||0} customer records deleted.`);} catch(e) {setError(`Delete failed: ${e.message}`);}
   }
   useEffect(()=>{if(logged) refresh();},[logged]);
   if (!logged) return <main className="staff-page"><section className="staff-card">
