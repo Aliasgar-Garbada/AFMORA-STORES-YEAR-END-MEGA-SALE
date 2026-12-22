@@ -1,28 +1,109 @@
-import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{QRCodeSVG}from'qrcode.react';import'./styles.css';import logo from './assets/afmora-logo.png';import{adminLogin,createSpin,getSnapshot,redeemCoupon}from'./store.js';
-const prizes=['10% OFF','20% OFF','25% OFF','30% OFF','50% OFF','FREE GIFT','20% OFF ON NEXT PURCHASE'];const colors=['#d61f3b','#ef5363','#c91630','#f7c948','#8b1023','#f0a62b','#b71228'];
-const Logo=()=> <div className="logo"><img src={logo} alt="Afmora Stores"/></div>;
-function Header({admin,setAdmin}){return <header><Logo/><button onClick={()=>setAdmin(!admin)}>{admin?'Customer view':'Staff portal'}</button></header>}
-const wheelLabels=[['10%','OFF'],['20%','OFF'],['25%','OFF'],['30%','OFF'],['50%','OFF'],['FREE','GIFT'],['20% OFF','NEXT','PURCHASE']];
-const sectorAngle=360/prizes.length;
-function Wheel({result}){
-  const index=result?prizes.indexOf(result.prize):-1;
-  const point=angle=>[200+184*Math.sin(angle*Math.PI/180),200-184*Math.cos(angle*Math.PI/180)];
-  return <div className="wheel-wrap" aria-label="Prize wheel">
-    <svg className="wheel-pointer" viewBox="0 0 32 42" aria-hidden="true"><path d="M3 3 Q16 0 29 3 L19 36 Q16 42 13 36 Z" fill="#d5a132" stroke="#a97113" strokeWidth="1.5"/></svg>
-    <svg className="wheel-art" viewBox="0 0 400 400" role="img" aria-label={prizes.join(', ')} style={{transform:`rotate(${index<0?0:2160-index*sectorAngle}deg)`,transition:index<0?'none':undefined}}>
-      <circle cx="200" cy="200" r="198" fill="#fff"/><circle cx="200" cy="200" r="191" fill="#d5a132"/>
-      {prizes.map((p,i)=>{const [x1,y1]=point(i*sectorAngle-sectorAngle/2),[x2,y2]=point(i*sectorAngle+sectorAngle/2);return <g key={p}>
-        <path d={`M200 200 L${x1} ${y1} A184 184 0 0 1 ${x2} ${y2} Z`} fill={colors[i]} stroke="#fff5" strokeWidth="1"/>
-        <g transform={`rotate(${i*sectorAngle} 200 200)`} fill={i===3||i===5?'#45250b':'#fff'} textAnchor="middle" fontFamily="Arial, sans-serif" fontWeight="700">
-          <g transform={i>=2&&i<=5?'rotate(180 200 69)':undefined}>
-            {wheelLabels[i].map((line,j,lines)=><text key={line} x="200" y={69+(j-(lines.length-1)/2)*14} fontSize={lines.length===3?12:j===0?20:12}>{line}</text>)}
-          </g>
-        </g></g>})}
-      <circle cx="200" cy="200" r="35" fill="#d5a132"/><circle cx="200" cy="200" r="28" fill="#fff"/><text x="200" y="208" textAnchor="middle" fontSize="24" fill="#b71228">✦</text>
-    </svg>
-  </div>
+import React, {useEffect, useRef, useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {QRCodeSVG} from 'qrcode.react';
+import logo from './assets/afmora-logo.png';
+import {Wheel} from './Wheel.jsx';
+import {adminLogin, createSpin, getSnapshot, redeemCoupon} from './store.js';
+import './styles.css';
+
+function Logo() {
+  return <img className="brand-logo" src={logo} alt="Afmora Stores"/>;
 }
-function Form({onSpin}){let[n,setN]=useState(''),[m,setM]=useState(''),[e,setE]=useState('');return <div className="form"><label>Name<input value={n} onChange={x=>setN(x.target.value)} placeholder="Your name"/></label><label>Mobile number<input value={m} onChange={x=>setM(x.target.value.replace(/\D/g,'').slice(0,10))} placeholder="10-digit number" inputMode="numeric"/></label>{e&&<p className="error">{e}</p>}<p className="note">✓ Ready to win something exciting? Spin the wheel and discover your surprise!</p><button className="primary" onClick={async()=>{try{if(n.trim().length<2)throw Error('Please enter your name.');if(!/^\d{10}$/.test(m))throw Error('Enter a valid 10-digit mobile number.');onSpin(n.trim(),m)}catch(x){setE(x.message)}}}>Spin the wheel →</button></div>}
-function Result({r,onClose}){return <div className="overlay"><div className="result"><button className="x" onClick={onClose}>×</button><div className="star">✦</div><small>CONGRATULATIONS · SPIN #{r.spinNumber}</small><h2>You won<br/><em>{r.prize}!</em></h2><p>Show this coupon at AFMORA STORES to redeem your prize.</p><div className="coupon"><div><small>YOUR COUPON CODE</small><strong>{r.code}</strong><small>Valid until {r.validUntil}</small></div><QRCodeSVG value={`AFMORA|${r.code}|${r.mobile}`} size={70}/></div><button className="primary" onClick={onClose}>Done, thank you ✓</button></div></div>}
-function Admin({logout}){const[s,setS]=useState({counter:0,records:[]}),[logged,setLogged]=useState(false),[u,setU]=useState(''),[p,setP]=useState(''),[err,setErr]=useState('');useEffect(()=>{if(logged)getSnapshot().then(setS).catch(x=>setErr(x.message))},[logged]);if(!logged)return <main className="login"><div className="form"><Logo/><h2>Staff dashboard</h2><p>Manage customer spins and coupon redemptions.</p><input placeholder="Username" value={u} onChange={x=>setU(x.target.value)}/><input type="password" placeholder="Password" value={p} onChange={x=>setP(x.target.value)}/>{err&&<p className="error">{err}</p>}<button className="primary" onClick={()=>adminLogin(u,p)?setLogged(true):setErr('Invalid credentials.')}>Sign in →</button><small>Demo login: admin / AFMORA2025</small></div></main>;return <main className="admin"><div className="admin-head"><div><small>AFMORA STORES · STAFF PORTAL</small><h1>Campaign dashboard</h1></div><button onClick={logout}>Exit</button></div><div className="stats"><div><small>TOTAL SPINS</small><b>{s.records.length}</b><span>Global counter #{s.counter}</span></div><div><small>PENDING</small><b>{s.records.filter(x=>x.status==='Pending').length}</b></div><div><small>REDEEMED</small><b>{s.records.filter(x=>x.status==='Redeemed').length}</b></div></div><div className="table"><h2>Customer & coupon activity</h2><table><thead><tr><th>Customer</th><th>Spin</th><th>Prize</th><th>Coupon</th><th>Status</th><th/></tr></thead><tbody>{s.records.map(r=><tr key={r.code}><td>{r.name}<small>{r.mobile}</small></td><td>#{r.spinNumber}</td><td>{r.prize}</td><td>{r.code}</td><td>{r.status}</td><td>{r.status==='Pending'&&<button onClick={async()=>{await redeemCoupon(r.code);setS(await getSnapshot())}}>Redeem</button>}</td></tr>)}</tbody></table></div></main>}
-function App(){const[admin,setAdmin]=useState(false),[started,setStarted]=useState(false),[r,setR]=useState(null),[spin,setSpin]=useState(false);async function go(n,m){const x=await createSpin(n,m);setR(x);setSpin(true);setTimeout(()=>setSpin(false),1200)}return <><Header admin={admin} setAdmin={setAdmin}/>{admin?<Admin logout={()=>setAdmin(false)}/>:<main className="landing"><section><small>AFMORA STORES · YEAR END MEGA SALE</small><h1>SPIN <em>&</em><br/>WIN</h1><h2>Every spin wins something.</h2><p>Shop the season’s best deals and unlock a guaranteed surprise made just for you.</p><button className="primary" onClick={()=>setStarted(true)}>Enter the draw →</button><footer>Ground Floor, Alif Residency · Opp. Navyug Tiles · Godiroad, Dahod<br/><b>☎ 90812 89553</b></footer></section><aside><Wheel result={r} spinning={spin}/>{started&&!r?<Form onSpin={go}/>:!started&&<p className="caption">Tap below to reveal<br/><b>your lucky prize</b></p>}</aside></main>}{r&&!spin&&<Result r={r} onClose={()=>setR(null)}/>}</>};createRoot(document.getElementById('root')).render(<App/>);
+
+function Dialog({children, onClose, title}) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return <dialog ref={ref} className="dialog" aria-label={title} onCancel={onClose}>
+    <button className="close" onClick={onClose} aria-label="Close">×</button>{children}
+  </dialog>;
+}
+
+function EntryForm({onSubmit, onClose}) {
+  const [name,setName] = useState(''), [mobile,setMobile] = useState('');
+  const [error,setError] = useState(''), [busy,setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    if (busy) return;
+    if (name.trim().length < 2) return setError('Please enter your name.');
+    if (!/^\d{10}$/.test(mobile)) return setError('Enter a valid 10-digit mobile number.');
+    setError(''); setBusy(true);
+    try { await onSubmit(name.trim(),mobile); }
+    catch (err) { setError(err.message); setBusy(false); }
+  }
+  return <Dialog title="Enter your details" onClose={onClose}>
+    <div className="eyebrow">YOUR ENTRY</div><h2>Ready to spin?</h2>
+    <p>Enter your details to receive your unique coupon. One spin per mobile number.</p>
+    <form onSubmit={submit} className="entry-form">
+      <label>Customer name<input autoComplete="name" value={name} onChange={e=>setName(e.target.value)} placeholder="Your full name" required/></label>
+      <label>Mobile number<div className="phone-field"><span>+91</span><input autoComplete="tel-national" inputMode="numeric" value={mobile} onChange={e=>setMobile(e.target.value.replace(/\D/g,'').slice(0,10))} placeholder="10-digit number" required/></div></label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="action" disabled={busy}>{busy?'Preparing your spin…':'Spin the wheel'} <span aria-hidden="true">→</span></button>
+    </form>
+  </Dialog>;
+}
+
+function Result({result,onClose}) {
+  return <Dialog title="Your winning coupon" onClose={onClose}>
+    <div className="eyebrow">SPIN #{result.spinNumber} · CONGRATULATIONS</div>
+    <h2>You won <span className="accent">{result.prize}!</span></h2>
+    <p>Show this coupon at AFMORA STORES to redeem your prize.</p>
+    <div className="coupon"><div><small>COUPON CODE</small><strong>{result.code}</strong><small>Valid until {result.validUntil}</small></div>
+      <QRCodeSVG value={`AFMORA|${result.code}|${result.mobile}`} size={76}/></div>
+    <p className="terms">{result.prize==='20% OFF ON NEXT PURCHASE'?'For your next purchase only.':'For your current eligible purchase.'}</p>
+    <button className="action" onClick={onClose}>Done</button>
+  </Dialog>;
+}
+
+function Staff({onExit}) {
+  const [logged,setLogged]=useState(false), [user,setUser]=useState(''), [pass,setPass]=useState('');
+  const [snapshot,setSnapshot]=useState({counter:0,records:[]}), [error,setError]=useState('');
+  async function refresh() { try {setSnapshot(await getSnapshot());} catch(e) {setError(e.message);} }
+  useEffect(()=>{if(logged) refresh();},[logged]);
+  if (!logged) return <main className="staff-page"><section className="staff-card">
+    <div className="eyebrow">STAFF PORTAL</div><h2>Staff dashboard</h2>
+    <form className="entry-form" onSubmit={e=>{e.preventDefault();if(adminLogin(user,pass))setLogged(true);else setError('Invalid credentials.');}}>
+      <label>Username<input value={user} onChange={e=>setUser(e.target.value)} required/></label>
+      <label>Password<input type="password" value={pass} onChange={e=>setPass(e.target.value)} required/></label>
+      {error && <p className="error" role="alert">{error}</p>}<button className="action">Sign in</button>
+    </form><small>Demo login: admin / AFMORA2025</small>
+  </section></main>;
+  return <main className="staff-page"><section className="staff-card wide"><div className="eyebrow">STAFF PORTAL</div><h2>Campaign dashboard</h2>
+    <p>{snapshot.records.length} customers · {snapshot.records.filter(r=>r.status==='Redeemed').length} redeemed</p>
+    {error && <p className="error" role="alert">{error}</p>}
+    <div className="table-scroll"><table><thead><tr><th>Customer</th><th>Spin</th><th>Prize</th><th>Coupon</th><th>Status</th><th></th></tr></thead>
+      <tbody>{snapshot.records.map(r=><tr key={r.code}><td>{r.name}<small>{r.mobile}</small></td><td>#{r.spinNumber}</td><td>{r.prize}</td><td>{r.code}</td><td>{r.status}</td>
+      <td>{r.status==='Pending' && <button onClick={async()=>{try{await redeemCoupon(r.code);await refresh();}catch(e){setError(e.message);}}}>Redeem</button>}</td></tr>)}</tbody></table></div>
+    <button onClick={onExit}>Return to customer view</button>
+  </section></main>;
+}
+
+function App() {
+  const [staff,setStaff]=useState(false), [entry,setEntry]=useState(false);
+  const [result,setResult]=useState(null), [showResult,setShowResult]=useState(false);
+  const wheelRef=useRef(null), timer=useRef(null);
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  async function spin(name,mobile) {
+    const data=await createSpin(name,mobile);
+    setEntry(false); setResult(data);
+    wheelRef.current?.scrollIntoView({behavior:'smooth',block:'center'});
+    timer.current=setTimeout(()=>setShowResult(true),1300);
+  }
+  return <><header className="site-header"><div className="header-inner"><Logo/>
+    <button className="staff-link" onClick={()=>setStaff(!staff)}>{staff?'Customer view':'Staff portal'}</button></div></header>
+    {staff ? <Staff onExit={()=>setStaff(false)}/> : <main className="campaign">
+      <div className="hero"><div className="sale-badge"><span/> YEAR END MEGA SALE <span/></div>
+        <h1>Spin <em>&</em> Win</h1><p>Every spin wins something.</p></div>
+      <div className="wheel-stage" ref={wheelRef}><Wheel result={result}/></div>
+      <div className="wheel-action"><button className="action spin-button" disabled={!!result} onClick={()=>setEntry(true)}>Spin now <span aria-hidden="true">→</span></button>
+        <p>One spin per mobile number · 7 exciting prizes</p></div>
+    </main>}
+    <footer className="site-footer"><strong>AFMORA STORES</strong><span>Ground Floor, Alif Residency, Opposite Navyug Tiles, Godiroad, Dahod, Gujarat – 389151</span><a href="tel:9081289553">9081289553</a></footer>
+    {entry && <EntryForm onSubmit={spin} onClose={()=>setEntry(false)}/>}
+    {showResult && result && <Result result={result} onClose={()=>{setShowResult(false);setResult(null);}}/>}
+  </>;
+}
+createRoot(document.getElementById('root')).render(<App/>);
