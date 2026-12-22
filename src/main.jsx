@@ -49,11 +49,17 @@ function EntryForm({onSubmit, onClose}) {
 }
 
 function Result({result,onClose}) {
+  const originalTotal=Number(result.saleAmount)||0;
+  const discountPercent=Number(result.prize.match(/\d+/)?.[0]||0);
+  const discountValue=originalTotal*(discountPercent/100);
+  const amountToPay=originalTotal-discountValue;
+  const money=value=>`₹${value.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
   return <Dialog title="Your winning prize" onClose={onClose}>
     <div className="eyebrow">SPIN #{result.spinNumber} · CONGRATULATIONS</div>
     <h2>You won <span className="accent">{result.prize}!</span></h2>
     <p>Your winning prize has been recorded for this customer.</p>
     <div className="winner-note"><strong>{result.name}</strong><span>+91 {result.mobile}<br/>₹{Number(result.saleAmount).toLocaleString('en-IN')}</span></div>
+    <div className="amount-summary"><div><small>ORIGINAL TOTAL</small><strong>{money(originalTotal)}</strong></div><div><small>{discountPercent ? `${discountPercent}% DISCOUNT` : 'PRIZE BENEFIT'}</small><strong>{discountPercent ? `−${money(discountValue)}` : 'FREE GIFT'}</strong></div><div className="payable"><small>AMOUNT TO PAY</small><strong>{money(amountToPay)}</strong></div></div>
     <button className="action" onClick={onClose}>Done</button>
   </Dialog>;
 }
