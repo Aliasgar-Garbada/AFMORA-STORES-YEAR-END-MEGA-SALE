@@ -8,3 +8,10 @@ body{background:#fffaf8;color:#24191c}header{height:76px;padding:0 clamp(24px,7v
 /* Uploaded AFMORA brand mark */
 .logo{width:170px;height:58px;display:flex;align-items:center;overflow:hidden}
 .logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:left center}
+
+/* The wheel and its pointer share a centered, responsive frame. */
+.wheel-wrap{width:min(440px,82vw);height:auto;aspect-ratio:1;position:relative;flex:none;isolation:isolate;filter:drop-shadow(0 18px 22px #8f18342b)}
+.wheel-art{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 50%;transition:transform 1.2s cubic-bezier(.16,.75,.22,1)}
+.wheel-pointer{position:absolute;z-index:2;left:50%;top:-3%;width:8%;height:auto;transform:translateX(-50%);overflow:visible;filter:drop-shadow(0 2px 2px #6a340b55);pointer-events:none}
+.landing aside{padding-top:32px}
+@media(prefers-reduced-motion:reduce){.wheel-art{transition-duration:.01ms}}
