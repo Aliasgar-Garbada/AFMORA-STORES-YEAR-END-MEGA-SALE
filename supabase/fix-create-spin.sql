@@ -36,7 +36,7 @@ begin
   elsif p_sale_amount < 500 then
     p = (array['5% OFF','10% OFF'])[1 + floor(random()*2)::int];
   elsif p_sale_amount <= 1000 then
-    if roll < 58 then p = '5% OFF';
+    if roll < 43 then p = '5% OFF';
     elsif roll < 93 then p = '10% OFF';
     elsif roll < 97 then p = '25% OFF';
     elsif roll < 99 then p = '30% OFF';
